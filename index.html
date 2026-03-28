@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BAC NSI 2025 - Évaluation Interactive</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+:root{
+--bg:#f0f2f5;--card:#fff;--primary:#4361ee;--primary-dark:#3a56d4;
+--success:#2ec4b6;--danger:#e63946;--warning:#f4a261;--text:#1d1d1d;
+--text-light:#6c757d;--border:#dee2e6;--code-bg:#282a36;--radius:12px;
+--shadow:0 4px 20px rgba(0,0,0,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.header{background:linear-gradient(135deg,#4361ee,#3a0ca3);color:#fff;padding:20px 30px;position:sticky;top:0;z-index:100;box-shadow:0 4px 15px rgba(67,97,238,.3)}
+.header-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
+.header h1{font-size:1.4rem;font-weight:700}
+.header .subtitle{opacity:.85;font-size:.85rem;margin-top:2px}
+.timer-box{background:rgba(255,255,255,.15);border-radius:10px;padding:10px 20px;text-align:center;backdrop-filter:blur(5px)}
+.timer-box .time{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+.timer-box .label{font-size:.7rem;text-transform:uppercase;letter-spacing:1px;opacity:.8}
+.timer-box.warning .time{color:#f4a261;animation:pulse 1s infinite}
+.timer-box.danger .time{color:#e63946;animation:pulse .5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.save-indicator{font-size:.75rem;opacity:.7;display:flex;align-items:center;gap:5px}
+.save-indicator .dot{width:8px;height:8px;border-radius:50%;background:#2ec4b6;display:inline-block}
+.nav-tabs{display:flex;gap:0;background:#fff;border-bottom:2px solid var(--border);padding:0 20px;overflow-x:auto;box-shadow:var(--shadow)}
+.nav-tab{padding:14px 24px;cursor:pointer;border:none;background:none;font-size:.9rem;font-weight:600;color:var(--text-light);position:relative;transition:.3s;white-space:nowrap}
+.nav-tab:hover{color:var(--primary)}
+.nav-tab.active{color:var(--primary)}
+.nav-tab.active::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:3px;background:var(--primary);border-radius:3px 3px 0 0}
+.nav-tab .badge{background:var(--primary);color:#fff;border-radius:20px;padding:2px 8px;font-size:.7rem;margin-left:6px}
+.nav-tab.done .badge{background:var(--success)}
+.container{max-width:1100px;margin:0 auto;padding:20px}
+.exercise-panel{display:none}
+.exercise-panel.active{display:block}
+.exercise-header{background:var(--card);border-radius:var(--radius);padding:24px;margin-bottom:20px;box-shadow:var(--shadow);border-left:5px solid var(--primary)}
+.exercise-header h2{font-size:1.3rem;color:var(--primary);margin-bottom:5px}
+.exercise-header .theme{font-style:italic;color:var(--text-light);font-size:.9rem}
+.exercise-header .points-badge{display:inline-block;background:linear-gradient(135deg,var(--primary),#3a0ca3);color:#fff;padding:4px 14px;border-radius:20px;font-size:.8rem;font-weight:600;margin-top:8px}
+.context-box{background:var(--card);border-radius:var(--radius);padding:20px 24px;margin-bottom:20px;box-shadow:var(--shadow);font-size:.9rem;border:1px solid var(--border)}
+.context-box img{max-width:100%;border-radius:8px;margin:10px 0}
+.context-box code{background:#e9ecef;padding:2px 6px;border-radius:4px;font-family:'Fira Code',monospace;font-size:.85rem}
+.context-box pre{background:var(--code-bg);color:#f8f8f2;padding:16px;border-radius:8px;overflow-x:auto;font-size:.85rem;margin:10px 0}
+.context-box pre code{background:none;color:inherit}
+.question-card{background:var(--card);border-radius:var(--radius);padding:24px;margin-bottom:16px;box-shadow:var(--shadow);transition:border-color .3s;border:2px solid transparent}
+.question-card:hover{border-color:rgba(67,97,238,.2)}
+.question-card.correct{border-color:var(--success);background:#f0faf9}
+.question-card.incorrect{border-color:var(--danger);background:#fef2f2}
+.question-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:10px}
+.question-number{background:var(--primary);color:#fff;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;flex-shrink:0}
+.question-text{flex:1;font-size:.95rem}
+.question-text code{background:#e9ecef;padding:2px 6px;border-radius:4px;font-family:'Fira Code',monospace;font-size:.85rem}
+.question-points{background:#e9ecef;color:var(--text-light);padding:3px 10px;border-radius:15px;font-size:.75rem;font-weight:600;white-space:nowrap}
+.answer-area{margin-top:12px}
+.answer-area textarea{width:100%;min-height:80px;padding:12px;border:2px solid var(--border);border-radius:8px;font-size:.9rem;resize:vertical;font-family:inherit;transition:border-color .3s}
+.answer-area textarea:focus{outline:none;border-color:var(--primary)}
+.code-editor-wrapper{border:2px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color .3s}
+.code-editor-wrapper:focus-within{border-color:var(--primary)}
+.code-editor-wrapper .CodeMirror{height:auto;min-height:100px;font-size:.85rem}
+.correction-box{margin-top:15px;padding:15px;border-radius:8px;display:none}
+.correction-box.show{display:block}
+.correction-box.correct-box{background:#ecfdf5;border:1px solid #a7f3d0}
+.correction-box.incorrect-box{background:#fef2f2;border:1px solid #fecaca}
+.correction-box .result-icon{font-size:1.1rem;font-weight:700;margin-bottom:8px}
+.correction-box h4{font-size:.85rem;color:var(--text-light);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.correction-box .expected{background:#f0fdf4;padding:10px;border-radius:6px;font-family:'Fira Code',monospace;font-size:.82rem;white-space:pre-wrap;margin:6px 0;border:1px solid #bbf7d0}
+.correction-box .explanation{font-size:.85rem;color:var(--text-light);margin-top:8px;padding:10px;background:rgba(67,97,238,.05);border-radius:6px;border-left:3px solid var(--primary)}
+.submit-section{text-align:center;padding:40px 20px;margin-top:20px}
+.btn{padding:12px 28px;border:none;border-radius:8px;font-size:.95rem;font-weight:600;cursor:pointer;transition:.3s;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark);transform:translateY(-2px);box-shadow:0 6px 20px rgba(67,97,238,.3)}
+.btn-success{background:var(--success);color:#fff}
+.btn-success:hover{background:#25a99d}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-warning{background:var(--warning);color:#fff}
+.btn-outline{background:transparent;border:2px solid var(--primary);color:var(--primary)}
+.btn-outline:hover{background:var(--primary);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.results-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:200;justify-content:center;align-items:center;padding:20px}
+.results-overlay.show{display:flex}
+.results-modal{background:#fff;border-radius:20px;padding:40px;max-width:550px;width:100%;text-align:center;max-height:90vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.3)}
+.results-modal .grade-circle{width:140px;height:140px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:20px auto;font-size:2.2rem;font-weight:800;color:#fff}
+.grade-excellent{background:linear-gradient(135deg,#2ec4b6,#1b998b)}
+.grade-bien{background:linear-gradient(135deg,#4361ee,#3a56d4)}
+.grade-assez-bien{background:linear-gradient(135deg,#f4a261,#e76f51)}
+.grade-passable{background:linear-gradient(135deg,#f4a261,#e9c46a)}
+.grade-insuffisant{background:linear-gradient(135deg,#e63946,#c1121f)}
+.grade-circle small{font-size:.8rem;font-weight:400;opacity:.9}
+.results-modal .appreciation{font-size:1.2rem;font-weight:700;margin:10px 0}
+.results-modal .percentage{font-size:1rem;color:var(--text-light)}
+.exercise-scores{text-align:left;margin:20px 0;padding:15px;background:#f8f9fa;border-radius:10px}
+.exercise-scores .score-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)}
+.exercise-scores .score-row:last-child{border:none}
+.progress-bar{height:8px;background:#e9ecef;border-radius:4px;overflow:hidden;margin-top:5px}
+.progress-bar .fill{height:100%;border-radius:4px;transition:width .8s ease}
+.btn-group{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.locked .answer-area textarea,.locked .CodeMirror{opacity:.7;pointer-events:none}
+.part-header{background:linear-gradient(135deg,rgba(67,97,238,.08),rgba(67,97,238,.02));padding:15px 20px;border-radius:10px;margin:20px 0 15px;border-left:4px solid var(--primary)}
+.part-header h3{color:var(--primary);font-size:1.05rem}
+@media(max-width:768px){
+.header-top{flex-direction:column;text-align:center}
+.nav-tab{padding:10px 16px;font-size:.8rem}
+.container{padding:10px}
+.question-card{padding:16px}
+.results-modal{padding:25px}
+}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="header">
+<div class="header-top">
+<div>
+<h1>📚 BAC NSI 2025 — Session Jour 1</h1>
+<div class="subtitle">Numérique et Sciences Informatiques — Épreuve de spécialité</div>
+</div>
+<div class="timer-box" id="timerBox">
+<div class="label">⏱ Temps restant</div>
+<div class="time" id="timerDisplay">03:30:00</div>
+</div>
+<div>
+<div class="save-indicator" id="saveIndicator"><span class="dot"></span> Sauvegarde auto activée</div>
+<button class="btn btn-outline" style="margin-top:6px;padding:6px 14px;font-size:.75rem;color:#fff;border-color:rgba(255,255,255,.4)" onclick="resetExam()">🔄 Réinitialiser</button>
+</div>
+</div>
+</div>
+
+<div class="nav-tabs" id="navTabs">
+<button class="nav-tab active" data-tab="0" onclick="switchTab(0)">📗 Exercice 1 <span class="badge">6 pts</span></button>
+<button class="nav-tab" data-tab="1" onclick="switchTab(1)">📘 Exercice 2 <span class="badge">6 pts</span></button>
+<button class="nav-tab" data-tab="2" onclick="switchTab(2)">📙 Exercice 3 <span class="badge">8 pts</span></button>
+</div>
+
+<div class="container" id="mainContainer">
+
+<!-- =================== EXERCICE 1 =================== -->
+<div class="exercise-panel active" id="panel0">
+<div class="exercise-header">
+<h2>Exercice 1 — Arbres binaires de décision</h2>
+<div class="theme">Arbres binaires, récursivité et programmation orientée objet</div>
+<span class="points-badge">6 points</span>
+</div>
+
+<div class="context-box">
+<p>Cet exercice porte sur l'identification de végétaux (tilleul, ficus, …) à partir de caractéristiques de leurs feuilles (<em>folia</em>) : simples ou complexes, disposées de façon alternée ou non, etc.</p>
+<p>On utilise un <strong>arbre de décision</strong> pour identifier un végétal. Les <strong>rectangles</strong> sont les <strong>nœuds</strong> (questions), les <strong>ovales</strong> sont les <strong>feuilles</strong> (résultats).</p>
+<p><strong>Figure 1 :</strong> L'arbre de décision complet est décrit dans le sujet (page 2). Voici les chemins principaux :</p>
+<ul>
+<li>Racine : « En forme d'ovale ? » → oui → Ficus ; non → suite</li>
+<li>« Insérées en hélice ? » → oui → « Disposées de façon alternée ? » → ... ; non → « En forme de cœur ? » → ...</li>
+<li>« Bord denté ? » (branche gauche) → oui → Sorbier ; non → Robinier, Noyer</li>
+<li>« Bord denté ? » (branche droite) → oui → Tilleul ; non → ...</li>
+</ul>
+<p>L'arbre est représenté en Python avec deux classes :</p>
+<pre><code>class Noeud:
+    def __init__(self, question, sioui, sinon):
+        self.question = question
+        self.sioui = sioui
+        self.sinon = sinon
+
+class Feuille_resultat:
+    def __init__(self, vegetaux):
+        self.vegetaux = vegetaux</code></pre>
+</div>
+
+<div class="question-card" id="card_e1q1">
+<div class="question-top">
+<div class="question-number">1</div>
+<div class="question-text">On observe un végétal dont les <em>folia</em> sont <strong>complexes</strong> (non simples), disposées de <strong>façon alternée</strong> et à <strong>bord denté</strong>. D'après l'arbre de décision de la figure 1, peut-on identifier ce végétal ? Si oui, quel est-il ?</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><textarea id="ans_e1q1" placeholder="Votre réponse..."></textarea></div>
+<div class="correction-box" id="corr_e1q1"></div>
+</div>
+
+<div class="question-card" id="card_e1q2">
+<div class="question-top">
+<div class="question-number">2</div>
+<div class="question-text">On observe un végétal dont les <em>folia</em> sont <strong>simples</strong>, disposées de <strong>façon alternée</strong>, <strong>insérées en hélice</strong> et <strong>ne sont pas de forme d'ovale</strong>. D'après l'arbre de décision de la figure 1, peut-on identifier ce végétal ? Si oui, quel est-il ?</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><textarea id="ans_e1q2" placeholder="Votre réponse..."></textarea></div>
+<div class="correction-box" id="corr_e1q2"></div>
+</div>
+
+<div class="question-card" id="card_e1q3">
+<div class="question-top">
+<div class="question-number">3</div>
+<div class="question-text">Écrire en langage Python le code permettant de construire l'arbre de décision de la <strong>figure 2</strong> et de l'affecter à une variable nommée <code>arbre_2</code>.<br><br>
+<strong>Figure 2 :</strong> Racine = « Simples ? »<br>
+→ oui (simples) : feuille vide []<br>
+→ non (complexes) : « Alternées ? »<br>
+&nbsp;&nbsp;→ non : feuille vide []<br>
+&nbsp;&nbsp;→ oui : « Bord denté ? »<br>
+&nbsp;&nbsp;&nbsp;&nbsp;→ oui : ['Sorbier']<br>
+&nbsp;&nbsp;&nbsp;&nbsp;→ non : ['Robinier', 'Noyer']</div>
+<div class="question-points">1 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q3" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e1q3"></div>
+</div>
+
+<div class="question-card" id="card_e1q4">
+<div class="question-top">
+<div class="question-number">4</div>
+<div class="question-text">Écrire le code de la méthode <code>est_resultat</code> pour la classe <code>Noeud</code>. (Un objet Noeud n'est pas un résultat → doit renvoyer <code>False</code>)</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q4" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e1q4"></div>
+</div>
+
+<div class="question-card" id="card_e1q5">
+<div class="question-top">
+<div class="question-number">5</div>
+<div class="question-text">Écrire le code de la méthode <code>est_resultat</code> pour la classe <code>Feuille_resultat</code>. (Un objet Feuille_resultat est un résultat → doit renvoyer <code>True</code>)</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q5" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e1q5"></div>
+</div>
+
+<div class="question-card" id="card_e1q6">
+<div class="question-top">
+<div class="question-number">6</div>
+<div class="question-text">Écrire le code de la méthode <code>nb_vegetaux</code> pour la classe <code>Feuille_resultat</code> (renvoie le nombre de végétaux dans la feuille).</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q6" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e1q6"></div>
+</div>
+
+<div class="question-card" id="card_e1q7">
+<div class="question-top">
+<div class="question-number">7</div>
+<div class="question-text">Écrire le code de la méthode <code>nb_vegetaux</code> pour la classe <code>Noeud</code>, qui prend en compte tous les végétaux identifiables à partir de ce nœud (méthode récursive).</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q7" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e1q7"></div>
+</div>
+
+<div class="question-card" id="card_e1q8">
+<div class="question-top">
+<div class="question-number">8</div>
+<div class="question-text">Écrire le code de la méthode <code>liste_questions</code> pour la classe <code>Feuille_resultat</code>.</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q8" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e1q8"></div>
+</div>
+
+<div class="question-card" id="card_e1q9">
+<div class="question-top">
+<div class="question-number">9</div>
+<div class="question-text">Écrire le code de la méthode <code>liste_questions</code> pour la classe <code>Noeud</code>, qui renvoie toutes les questions accessibles à partir de ce nœud. <em>Rappel : l'opérateur <code>+</code> concatène les listes.</em></div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q9" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e1q9"></div>
+</div>
+
+<div class="question-card" id="card_e1q10">
+<div class="question-top">
+<div class="question-number">10</div>
+<div class="question-text">Écrire une fonction <code>est_bien_renseigne</code> qui prend en paramètres un dictionnaire <code>dico_vegetal</code> et un arbre <code>arbre</code>, et qui renvoie <code>True</code> si toutes les questions de l'arbre sont des clés de <code>dico_vegetal</code>.</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q10" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e1q10"></div>
+</div>
+
+<div class="question-card" id="card_e1q11">
+<div class="question-top">
+<div class="question-number">11</div>
+<div class="question-text">Écrire une fonction <code>identifier_vegetaux</code> qui prend un dictionnaire <code>dico_vegetal</code> et un <code>arbre</code>, et qui renvoie la liste des noms de végétaux dont les <em>folia</em> correspondent aux caractéristiques du dictionnaire.</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q11" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e1q11"></div>
+</div>
+
+<div style="text-align:right;margin-top:10px">
+<button class="btn btn-primary" onclick="switchTab(1)">Exercice suivant →</button>
+</div>
+</div>
+
+<!-- =================== EXERCICE 2 =================== -->
+<div class="exercise-panel" id="panel1">
+<div class="exercise-header">
+<h2>Exercice 2 — Gestion de colis</h2>
+<div class="theme">Programmation orientée objet, récursivité et algorithmes gloutons</div>
+<span class="points-badge">6 points</span>
+</div>
+
+<div class="context-box">
+<p>Une entreprise gère ses colis avec une application informatique. Chaque colis a un <strong>identifiant unique</strong>, un <strong>poids</strong>, une <strong>adresse</strong> et un <strong>état</strong> (préparé, transit, livré).</p>
+<pre><code>class Colis:
+    def __init__(self, id, poids, adresse):
+        self.id = id
+        self.poids = poids
+        self.adresse = adresse
+        self.etat = 'préparé'
+
+colisA = Colis('AC12', 5.0, '20 rue de la paix 57000 Metz')
+colisB = Colis('AF34', 10.25, '32 rue du centre 57000 Metz')</code></pre>
+<p>On dispose aussi de la fonction <code>ajouter_colis</code> :</p>
+<pre><code>def ajouter_colis(liste, colis):
+    liste.append(colis)</code></pre>
+</div>
+
+<div class="question-card" id="card_e2q1">
+<div class="question-top">
+<div class="question-number">1</div>
+<div class="question-text">Écrire la méthode <code>passer_transit</code> de la classe <code>Colis</code> qui permet de mettre l'état du colis à la valeur <code>'transit'</code>.</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e2q1" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e2q1"></div>
+</div>
+
+<div class="question-card" id="card_e2q2">
+<div class="question-top">
+<div class="question-number">2</div>
+<div class="question-text">L'acheminement des colis de plus de 25 kg est refusé. Recopier et modifier le code de la fonction <code>ajouter_colis</code> afin qu'elle ajoute le colis à la liste si son poids ≤ 25 kg et qu'elle affiche <code>"Dépassement du poids maximal autorisé"</code> sinon.</div>
+<div class="question-points">0.75 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e2q2" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e2q2"></div>
+</div>
+
+<div class="question-card" id="card_e2q3">
+<div class="question-top">
+<div class="question-number">3</div>
+<div class="question-text">Écrire une fonction <code>nb_colis</code> qui prend en paramètre une liste d'objets <code>Colis</code> et renvoie le nombre de colis présents dans cette liste.</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e2q3" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e2q3"></div>
+</div>
+
+<div class="question-card" id="card_e2q4">
+<div class="question-top">
+<div class="question-number">4</div>
+<div class="question-text">Recopier et compléter les lignes 2 et 4 du code de la fonction <code>poids_total</code> :<br>
+<pre><code>def poids_total(liste):
+    total = ...        # ligne 2
+    for c in liste:
+        total = ...    # ligne 4
+    return total</code></pre></div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e2q4" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e2q4"></div>
+</div>
+
+<div class="question-card" id="card_e2q5">
+<div class="question-top">
+<div class="question-number">5</div>
+<div class="question-text">Écrire une fonction <code>liste_colis_etat</code> qui prend en paramètres une liste d'objets <code>Colis</code> et une chaîne <code>statut</code> (<code>'préparé'</code>, <code>'transit'</code> ou <code>'livré'</code>) et renvoie une nouvelle liste contenant les colis dont l'état est le même que <code>statut</code>.</div>
+<div class="question-points">0.75 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e2q5" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e2q5"></div>
+</div>
+
+<div class="question-card" id="card_e2q6">
+<div class="question-top">
+<div class="question-number">6</div>
+<div class="question-text">Donner le nom du tri utilisé dans la fonction <code>tri_decroissant</code> (fournie dans le sujet) ainsi que son coût dans le pire des cas.</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><textarea id="ans_e2q6" placeholder="Nom du tri et complexité..."></textarea></div>
+<div class="correction-box" id="corr_e2q6"></div>
+</div>
+
+<div class="question-card" id="card_e2q7">
+<div class="question-top">
+<div class="question-number">7</div>
+<div class="question-text">Citer un autre algorithme de tri qui aurait pu être utilisé, ainsi que son coût dans le pire des cas.</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><textarea id="ans_e2q7" placeholder="Nom du tri et complexité..."></textarea></div>
+<div class="correction-box" id="corr_e2q7"></div>
+</div>
+
+<div class="question-card" id="card_e2q8">
+<div class="question-top">
+<div class="question-number">8</div>
+<div class="question-text">Recopier et compléter le code ci-dessous de la fonction récursive <code>chargement_glouton</code> :
+<pre><code>def chargement_glouton(liste, rang, capacite):
+    if rang == len(liste):
+        return ...
+    elif liste[rang].poids <= ...:
+        return ... + chargement_glouton(liste, ..., ...)
+    else:
+        return chargement_glouton(liste, ..., ...)</code></pre></div>
+<div class="question-points">1 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e2q8" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e2q8"></div>
+</div>
+
+<div class="question-card" id="card_e2q9">
+<div class="question-top">
+<div class="question-number">9</div>
+<div class="question-text">Expliquer brièvement pourquoi, lors d'un appel à la fonction <code>chargement_glouton</code>, on peut obtenir l'erreur :<br><code>RecursionError: maximum recursion depth exceeded while calling a Python object</code></div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><textarea id="ans_e2q9" placeholder="Votre explication..."></textarea></div>
+<div class="correction-box" id="corr_e2q9"></div>
+</div>
+
+<div class="question-card" id="card_e2q10">
+<div class="question-top">
+<div class="question-number">10</div>
+<div class="question-text">Écrire une fonction <code>chargement_glouton2</code> <strong>itérative</strong> (sans récursivité) qui prend une liste de colis triés par poids décroissants et une <code>capacite</code>, et renvoie la liste des colis à charger pour maximiser le poids total sans dépasser la capacité.</div>
+<div class="question-points">0.5 pt</div>
+</div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e2q10" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e2q10"></div>
+</div>
+
+<div style="display:flex;justify-content:space-between;margin-top:10px">
+<button class="btn btn-outline" onclick="switchTab(0)">← Exercice précédent</button>
+<button class="btn btn-primary" onclick="switchTab(2)">Exercice suivant →</button>
+</div>
+</div>
+
+<!-- =================== EXERCICE 3 =================== -->
+<div class="exercise-panel" id="panel2">
+<div class="exercise-header">
+<h2>Exercice 3 — Association d'enfants</h2>
+<div class="theme">Graphes, bases de données, tris, algorithmes gloutons et récursivité</div>
+<span class="points-badge">8 points</span>
+</div>
+
+<div class="part-header"><h3>Partie A : Base de données</h3></div>
+
+<div class="context-box">
+<p>On considère une base de données composée des 3 tables suivantes :</p>
+<ul>
+<li><strong>parent</strong>(<u>nom</u> TEXT, tel INT, codep INT)</li>
+<li><strong>enfant</strong>(<u>id</u> INT, prenom TEXT, #num_parent INT, annee)</li>
+<li><strong>mesentente</strong>(#enfant1 INT, #enfant2 INT)</li>
+</ul>
+<p>Table <strong>enfant</strong> fournie :</p>
+<table style="border-collapse:collapse;width:100%;margin:10px 0;font-size:.85rem">
+<tr style="background:#e9ecef"><th style="border:1px solid #ccc;padding:6px">id</th><th style="border:1px solid #ccc;padding:6px">prenom</th><th style="border:1px solid #ccc;padding:6px">num_parent</th><th style="border:1px solid #ccc;padding:6px">annee</th></tr>
+<tr><td style="border:1px solid #ccc;padding:6px;text-align:center">2</td><td style="border:1px solid #ccc;padding:6px">Hawa</td><td style="border:1px solid #ccc;padding:6px">33619911212</td><td style="border:1px solid #ccc;padding:6px;text-align:center">2012</td></tr>
+<tr><td style="border:1px solid #ccc;padding:6px;text-align:center">3</td><td style="border:1px solid #ccc;padding:6px">Adrien</td><td style="border:1px solid #ccc;padding:6px">33619861232</td><td style="border:1px solid #ccc;padding:6px;text-align:center">2013</td></tr>
+<tr><td style="border:1px solid #ccc;padding:6px;text-align:center">6</td><td style="border:1px solid #ccc;padding:6px">Kian</td><td style="border:1px solid #ccc;padding:6px">33619834521</td><td style="border:1px solid #ccc;padding:6px;text-align:center">2012</td></tr>
+<tr><td style="border:1px solid #ccc;padding:6px;text-align:center">8</td><td style="border:1px solid #ccc;padding:6px">Gabin</td><td style="border:1px solid #ccc;padding:6px">33619847852</td><td style="border:1px solid #ccc;padding:6px;text-align:center">2014</td></tr>
+<tr><td style="border:1px solid #ccc;padding:6px;text-align:center">12</td><td style="border:1px solid #ccc;padding:6px">Nakamura</td><td style="border:1px solid #ccc;padding:6px">33619732453</td><td style="border:1px solid #ccc;padding:6px;text-align:center">2009</td></tr>
+<tr><td style="border:1px solid #ccc;padding:6px;text-align:center">14</td><td style="border:1px solid #ccc;padding:6px">Maya</td><td style="border:1px solid #ccc;padding:6px">33600782153</td><td style="border:1px solid #ccc;padding:6px;text-align:center">2017</td></tr>
+<tr><td style="border:1px solid #ccc;padding:6px;text-align:center">17</td><td style="border:1px solid #ccc;padding:6px">Olivier</td><td style="border:1px solid #ccc;padding:6px">33619868564</td><td style="border:1px solid #ccc;padding:6px;text-align:center">2017</td></tr>
+<tr><td style="border:1px solid #ccc;padding:6px;text-align:center">21</td><td style="border:1px solid #ccc;padding:6px">Tess</td><td style="border:1px solid #ccc;padding:6px">33619835876</td><td style="border:1px solid #ccc;padding:6px;text-align:center">2016</td></tr>
+<tr><td style="border:1px solid #ccc;padding:6px;text-align:center">23</td><td style="border:1px solid #ccc;padding:6px">Rachelle</td><td style="border:1px solid #ccc;padding:6px">33600785482</td><td style="border:1px solid #ccc;padding:6px;text-align:center">2023</td></tr>
+</table>
+</div>
+
+<div class="question-card" id="card_e3q1">
+<div class="question-top"><div class="question-number">1</div>
+<div class="question-text">Donner le type pour l'attribut <code>annee</code> de la table <strong>enfant</strong>.</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q1" placeholder="Type de l'attribut..."></textarea></div>
+<div class="correction-box" id="corr_e3q1"></div>
+</div>
+
+<div class="question-card" id="card_e3q2">
+<div class="question-top"><div class="question-number">2</div>
+<div class="question-text">Expliquer quelle contrainte de domaine supplémentaire serait pertinente pour cet attribut <code>annee</code>.</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q2" placeholder="Contrainte de domaine..."></textarea></div>
+<div class="correction-box" id="corr_e3q2"></div>
+</div>
+
+<div class="question-card" id="card_e3q3">
+<div class="question-top"><div class="question-number">3</div>
+<div class="question-text">Donner un exemple d'attribut de la table <strong>enfant</strong> qui suit une contrainte de référence.</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q3" placeholder="Attribut avec contrainte de référence..."></textarea></div>
+<div class="correction-box" id="corr_e3q3"></div>
+</div>
+
+<div class="question-card" id="card_e3q4">
+<div class="question-top"><div class="question-number">4</div>
+<div class="question-text">En expliquant ce choix, proposer une clef primaire pour la table <strong>parent</strong>.</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q4" placeholder="Clé primaire et justification..."></textarea></div>
+<div class="correction-box" id="corr_e3q4"></div>
+</div>
+
+<div class="question-card" id="card_e3q5">
+<div class="question-top"><div class="question-number">5</div>
+<div class="question-text">La requête suivante lève une erreur. Expliquer pourquoi.<br>
+<code>UPDATE parent SET tel = 33619782812 WHERE tel = 33600782812;</code></div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q5" placeholder="Explication de l'erreur..."></textarea></div>
+<div class="correction-box" id="corr_e3q5"></div>
+</div>
+
+<div class="question-card" id="card_e3q6">
+<div class="question-top"><div class="question-number">6</div>
+<div class="question-text">Recopier et compléter cette suite de commandes SQL pour corriger le numéro de téléphone du parent 'Bauges' (code postal 73340) de 33600782812 vers 33619782812 :
+<pre><code>INSERT INTO parent VALUES ('Bauges', 33619782812, 73340);
+UPDATE enfant SET num_parent = ... WHERE num_parent = ...;
+DELETE FROM parent WHERE tel = ...;</code></pre></div>
+<div class="question-points">1 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e3q6" class="code-editor" data-mode="sql"></textarea></div></div>
+<div class="correction-box" id="corr_e3q6"></div>
+</div>
+
+<div class="question-card" id="card_e3q7">
+<div class="question-top"><div class="question-number">7</div>
+<div class="question-text">En considérant la table enfant fournie, donner le résultat de cette requête SQL :
+<pre><code>SELECT prenom FROM enfant WHERE annee &lt; 2014 ORDER BY annee;</code></pre></div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q7" placeholder="Résultat de la requête..."></textarea></div>
+<div class="correction-box" id="corr_e3q7"></div>
+</div>
+
+<div class="question-card" id="card_e3q8">
+<div class="question-top"><div class="question-number">8</div>
+<div class="question-text">Proposer une requête qui renvoie les prénoms, par ordre alphabétique, des enfants inscrits pour le parent dont le numéro de téléphone est <code>3619861122</code>.</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e3q8" class="code-editor" data-mode="sql"></textarea></div></div>
+<div class="correction-box" id="corr_e3q8"></div>
+</div>
+
+<div class="question-card" id="card_e3q9">
+<div class="question-top"><div class="question-number">9</div>
+<div class="question-text">Proposer une requête qui liste les identifiants et prénoms des enfants dont le parent habite dans la ville de code postal <code>38520</code>.</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e3q9" class="code-editor" data-mode="sql"></textarea></div></div>
+<div class="correction-box" id="corr_e3q9"></div>
+</div>
+
+<div class="part-header"><h3>Partie B : Graphes et algorithmique</h3></div>
+
+<div class="context-box">
+<p>On souhaite construire le graphe non orienté des mésententes entre les enfants. Le graphe est représenté par un dictionnaire dont les clés sont les sommets et les valeurs les listes de voisins.</p>
+<pre><code>g1 = {'Elise': ['Octavie', 'Virgile'],
+      'Octavie': ['Elise', 'Pierre', 'Virgile'],
+      'Pierre': ['Octavie', 'Raphael'],
+      'Raphael': ['Pierre', 'Virgile'],
+      'Sixtine': [],
+      'Virgile': ['Elise', 'Octavie', 'Raphael']}</code></pre>
+<pre><code>g2 = {'Adrien': ['Elisabeth', 'Lea'],
+      'Elisabeth': ['Adrien', 'Ian', 'Luca'],
+      'Ian': ['Elisabeth', 'Joseph', 'Luca'],
+      'Joseph': ['Ian'],
+      'Lea': ['Adrien'],
+      'Luca': ['Elisabeth', 'Ian']}</code></pre>
+</div>
+
+<div class="question-card" id="card_e3q10">
+<div class="question-top"><div class="question-number">10</div>
+<div class="question-text">Expliquer pourquoi la situation décrite ne nécessite qu'un graphe <strong>non orienté</strong>.</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q10" placeholder="Explication..."></textarea></div>
+<div class="correction-box" id="corr_e3q10"></div>
+</div>
+
+<div class="question-card" id="card_e3q11">
+<div class="question-top"><div class="question-number">11</div>
+<div class="question-text">Dessiner le graphe <code>g2</code> (décrire les sommets et les arêtes sous forme textuelle).</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q11" placeholder="Décrivez les sommets et arêtes du graphe g2..." style="min-height:120px"></textarea></div>
+<div class="correction-box" id="corr_e3q11"></div>
+</div>
+
+<div class="question-card" id="card_e3q12">
+<div class="question-top"><div class="question-number">12</div>
+<div class="question-text">Écrire une fonction <code>degre</code> qui prend en arguments un dictionnaire <code>g</code> représentant un graphe et une chaîne <code>s</code> représentant un sommet, et qui renvoie le degré du sommet <code>s</code>.</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e3q12" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e3q12"></div>
+</div>
+
+<div class="question-card" id="card_e3q13">
+<div class="question-top"><div class="question-number">13</div>
+<div class="question-text">Recopier et compléter les lignes 7 à 10 de la fonction <code>sommets_tries</code> (tri par insertion, ordre décroissant de degré) :
+<pre><code>def sommets_tries(g):
+    sommets = [sommet for sommet in g]
+    n = len(sommets)
+    for i in range(1, n):
+        sommet_courant = sommets[i]
+        j = i-1
+        while ... and ...:          # ligne 7
+            sommets[...] = sommets[...]  # ligne 8
+            j = j - 1
+        ...                          # ligne 10
+    return sommets</code></pre></div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e3q13" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e3q13"></div>
+</div>
+
+<div class="question-card" id="card_e3q14">
+<div class="question-top"><div class="question-number">14</div>
+<div class="question-text">Préciser le tri utilisé dans la question précédente, ainsi que son coût d'exécution en temps dans le pire des cas (constant, logarithmique, linéaire, quasi-linéaire, quadratique, cubique, exponentiel…).</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q14" placeholder="Nom du tri et complexité..."></textarea></div>
+<div class="correction-box" id="corr_e3q14"></div>
+</div>
+
+<div class="question-card" id="card_e3q15">
+<div class="question-top"><div class="question-number">15</div>
+<div class="question-text">Recopier et colorer le graphe <code>g1</code> en n'utilisant que <strong>trois couleurs</strong> (0, 1 et 2). Donner le dictionnaire des couleurs associé.</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q15" placeholder="Dictionnaire des couleurs, ex: {'Elise': 0, 'Octavie': 1, ...}" style="min-height:100px"></textarea></div>
+<div class="correction-box" id="corr_e3q15"></div>
+</div>
+
+<div class="question-card" id="card_e3q16">
+<div class="question-top"><div class="question-number">16</div>
+<div class="question-text">Recopier et compléter la procédure <code>colorer_graphe(g, dc)</code> qui modifie le dictionnaire <code>dc</code> pour qu'il associe à chaque sommet de <code>g</code> sa couleur :
+<pre><code>def colorer_graphe(g, dc):
+    for s in dc:
+        couleur = ...
+        ... = couleur</code></pre></div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e3q16" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e3q16"></div>
+</div>
+
+<div class="question-card" id="card_e3q17">
+<div class="question-top"><div class="question-number">17</div>
+<div class="question-text">Recopier et compléter le code de la fonction <code>welsh_powell</code> qui prend un dictionnaire <code>g</code> et le colore selon l'algorithme de Welsh-Powell (colorier les sommets par degré décroissant). On pourra utiliser <code>colorer_graphe</code> et <code>sommets_tries</code>.
+<pre><code>def welsh_powell(g):
+    dc = ...  # initialisation à -1
+    # coloration en suivant l'approche Welsh-Powell
+    for ...
+        ...
+        ...
+    return dc</code></pre></div>
+<div class="question-points">1 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e3q17" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e3q17"></div>
+</div>
+
+<div style="text-align:left;margin-top:10px">
+<button class="btn btn-outline" onclick="switchTab(1)">← Exercice précédent</button>
+</div>
+</div>
+
+<!-- =================== SUBMIT =================== -->
+<div class="submit-section" id="submitSection">
+<div style="max-width:500px;margin:0 auto;padding:30px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)">
+<h2 style="margin-bottom:10px">📩 Soumettre ma copie</h2>
+<p style="color:var(--text-light);font-size:.9rem;margin-bottom:20px">Vérifiez vos réponses avant de soumettre. Après soumission, les réponses seront verrouillées et la correction affichée.</p>
+<button class="btn btn-primary" id="submitBtn" onclick="submitExam()" style="font-size:1.1rem;padding:15px 40px">
+📝 Soumettre ma copie
+</button>
+</div>
+</div>
+
+</div>
+
+<!-- =================== RESULTS MODAL =================== -->
+<div class="results-overlay" id="resultsOverlay">
+<div class="results-modal" id="resultsModal">
+<h2>📊 Résultats de l'évaluation</h2>
+<div class="grade-circle" id="gradeCircle">
+<span id="gradeNote">--</span>
+<small>/20</small>
+</div>
+<div class="appreciation" id="appreciation">--</div>
+<div class="percentage" id="percentage">--</div>
+<div class="exercise-scores" id="exerciseScores"></div>
+<div class="btn-group">
+<button class="btn btn-primary" onclick="closeResults()">📋 Voir la correction</button>
+<button class="btn btn-success" onclick="exportPDF()">📄 Exporter en PDF</button>
+</div>
+</div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const examData = [
+  { // Exercice 1
+    title:"Exercice 1", points:6,
+    questions:[
+      {id:"e1q1",pts:.5,type:"text",
+       answer:"Sorbier",
+       keywords:["sorbier"],
+       explanation:"En suivant l'arbre : folia complexes → non simples → on va vers « Insérées en hélice ? » Non (pas mentionné) → on continue. Disposées de façon alternée → oui. Bord denté → oui → Sorbier."},
+      {id:"e1q2",pts:.5,type:"text",
+       answer:"Non, on ne peut pas l'identifier",
+       keywords:["non","pas","identifier","impossible"],
+       explanation:"En suivant l'arbre avec folia simples, alternées, en hélice, non ovale : on arrive à un nœud 'Feuilles simples ?' → non (car c'est simple mais le chemin...). En fait, le chemin mène à une feuille '...' (points de suspension) indiquant que l'arbre n'est pas complet pour cette branche."},
+      {id:"e1q3",pts:1,type:"code",
+       answer:`f1 = Feuille_resultat(['Sorbier'])
+f2 = Feuille_resultat(['Robinier', 'Noyer'])
+f3 = Feuille_resultat([])
+f4 = Feuille_resultat([])
+n3 = Noeud("Bord denté ?", f1, f2)
+n2 = Noeud("Alternées ?", n3, f3)
+arbre_2 = Noeud("Simples ?", f4, n2)`,
+       keywords:["Feuille_resultat","Noeud","arbre_2","Sorbier","Robinier","Noyer","Simples","Bord dent","Altern"],
+       explanation:"On crée d'abord les feuilles (résultats), puis les nœuds internes en remontant vers la racine. La racine est 'Simples ?' avec à gauche (oui→simples) une feuille vide et à droite (non→complexes) le sous-arbre 'Alternées ?'."},
+      {id:"e1q4",pts:.5,type:"code",
+       answer:`def est_resultat(self):
+    return False`,
+       keywords:["est_resultat","self","return","False"],
+       explanation:"Un Noeud n'est pas un résultat (c'est une question), donc la méthode renvoie False."},
+      {id:"e1q5",pts:.5,type:"code",
+       answer:`def est_resultat(self):
+    return True`,
+       keywords:["est_resultat","self","return","True"],
+       explanation:"Une Feuille_resultat est bien un résultat, donc la méthode renvoie True."},
+      {id:"e1q6",pts:.5,type:"code",
+       answer:`def nb_vegetaux(self):
+    return len(self.vegetaux)`,
+       keywords:["nb_vegetaux","self","return","len","self.vegetaux"],
+       explanation:"On utilise len() sur la liste self.vegetaux pour compter le nombre de végétaux dans cette feuille."},
+      {id:"e1q7",pts:.5,type:"code",
+       answer:`def nb_vegetaux(self):
+    return self.sioui.nb_vegetaux() + self.sinon.nb_vegetaux()`,
+       keywords:["nb_vegetaux","self","sioui","sinon","nb_vegetaux()"],
+       explanation:"Appel récursif : on somme les végétaux du sous-arbre gauche (sioui) et du sous-arbre droit (sinon)."},
+      {id:"e1q8",pts:.5,type:"code",
+       answer:`def liste_questions(self):
+    return []`,
+       keywords:["liste_questions","self","return","[]"],
+       explanation:"Une feuille ne contient aucune question, donc on renvoie une liste vide."},
+      {id:"e1q9",pts:.5,type:"code",
+       answer:`def liste_questions(self):
+    return [self.question] + self.sioui.liste_questions() + self.sinon.liste_questions()`,
+       keywords:["liste_questions","self","self.question","sioui","sinon","liste_questions()"],
+       explanation:"On concatène la question courante avec les questions des deux sous-arbres (appels récursifs)."},
+      {id:"e1q10",pts:.5,type:"code",
+       answer:`def est_bien_renseigne(dico_vegetal, arbre):
+    quest = arbre.liste_questions()
+    for q in quest:
+        if q not in dico_vegetal:
+            return False
+    return True`,
+       keywords:["est_bien_renseigne","dico_vegetal","arbre","liste_questions","not in","return False","return True"],
+       explanation:"On récupère toutes les questions de l'arbre, puis on vérifie que chacune est une clé du dictionnaire. Si une question manque, on renvoie False."},
+      {id:"e1q11",pts:.5,type:"code",
+       answer:`def identifier_vegetaux(dico_vegetal, arbre):
+    while not arbre.est_resultat():
+        if dico_vegetal[arbre.question]:
+            arbre = arbre.sioui
+        else:
+            arbre = arbre.sinon
+    return arbre.vegetaux`,
+       keywords:["identifier_vegetaux","dico_vegetal","arbre","est_resultat","arbre.question","sioui","sinon","vegetaux"],
+       explanation:"On parcourt l'arbre en suivant les réponses du dictionnaire : si True on va à sioui, si False à sinon. On s'arrête quand on atteint une feuille."}
+    ]
+  },
+  { // Exercice 2
+    title:"Exercice 2", points:6,
+    questions:[
+      {id:"e2q1",pts:.5,type:"code",
+       answer:`def passer_transit(self):
+    self.etat = 'transit'`,
+       keywords:["passer_transit","self","self.etat","transit"],
+       explanation:"On modifie simplement l'attribut etat de l'objet pour le passer à 'transit'."},
+      {id:"e2q2",pts:.75,type:"code",
+       answer:`def ajouter_colis(liste, colis):
+    if colis.poids <= 25:
+        liste.append(colis)
+    else:
+        print("Dépassement du poids maximal autorisé")`,
+       keywords:["ajouter_colis","colis.poids","<=","25","append","else","print","Dépassement","poids"],
+       explanation:"On ajoute une condition : si le poids est ≤ 25 kg, on ajoute le colis ; sinon, on affiche un message d'erreur."},
+      {id:"e2q3",pts:.5,type:"code",
+       answer:`def nb_colis(liste):
+    return len(liste)`,
+       keywords:["nb_colis","return","len"],
+       explanation:"On utilise simplement la fonction len() pour compter le nombre d'éléments dans la liste."},
+      {id:"e2q4",pts:.5,type:"code",
+       answer:`def poids_total(liste):
+    total = 0
+    for c in liste:
+        total = total + c.poids
+    return total`,
+       keywords:["poids_total","total","0","c.poids","total +","total +="],
+       explanation:"Ligne 2 : total = 0 (initialisation). Ligne 4 : total = total + c.poids (on accumule le poids de chaque colis)."},
+      {id:"e2q5",pts:.75,type:"code",
+       answer:`def liste_colis_etat(liste, statut):
+    lst = []
+    for c in liste:
+        if c.etat == statut:
+            lst.append(c)
+    return lst`,
+       keywords:["liste_colis","statut","c.etat","==","append","return"],
+       explanation:"On crée une liste vide, on parcourt tous les colis et on ajoute ceux dont l'état correspond au statut demandé."},
+      {id:"e2q6",pts:.5,type:"text",
+       answer:"Tri par sélection ; O(n²)",
+       keywords:["sélection","selection","n²","n^2","quadratique"],
+       explanation:"L'algorithme recherche le maximum (ou minimum) restant et le place en début de la partie non triée → tri par sélection. Sa complexité dans le pire des cas est O(n²)."},
+      {id:"e2q7",pts:.5,type:"text",
+       answer:"Tri par insertion ; O(n²) ou tri fusion ; O(n·log(n))",
+       keywords:["insertion","fusion","merge","n²","n^2","nlog","quadratique","quasi"],
+       explanation:"Le tri par insertion a une complexité O(n²) dans le pire des cas. Le tri fusion a une complexité O(n·log(n)) dans le pire des cas."},
+      {id:"e2q8",pts:1,type:"code",
+       answer:`def chargement_glouton(liste, rang, capacite):
+    if rang == len(liste):
+        return []
+    elif liste[rang].poids <= capacite:
+        return [liste[rang]] + chargement_glouton(liste, rang+1, capacite-liste[rang].poids)
+    else:
+        return chargement_glouton(liste, rang+1, capacite)`,
+       keywords:["chargement_glouton","return []","liste[rang]","rang+1","capacite-liste[rang].poids","capacite"],
+       explanation:"Cas de base : si rang == len(liste), on renvoie une liste vide. Si le colis entre dans la capacité, on l'ajoute et on réduit la capacité. Sinon, on passe au suivant sans modifier la capacité."},
+      {id:"e2q9",pts:.5,type:"text",
+       answer:"On dépasse le nombre d'appels récursifs autorisés par Python car la liste contient trop d'éléments.",
+       keywords:["dépasse","récursi","appels","profondeur","trop","nombre","limit"],
+       explanation:"Python limite la profondeur de récursion (par défaut ~1000). Si la liste est très longue, le nombre d'appels récursifs dépasse cette limite."},
+      {id:"e2q10",pts:.5,type:"code",
+       answer:`def chargement_glouton2(liste, capacite):
+    colis_a_charger = []
+    for c in liste:
+        if c.poids <= capacite:
+            colis_a_charger.append(c)
+            capacite -= c.poids
+    return colis_a_charger`,
+       keywords:["chargement_glouton2","colis_a_charger","for","c.poids","<=","capacite","append","capacite -="],
+       explanation:"Version itérative : on parcourt la liste triée et on ajoute chaque colis si son poids ne dépasse pas la capacité restante."}
+    ]
+  },
+  { // Exercice 3
+    title:"Exercice 3", points:8,
+    questions:[
+      {id:"e3q1",pts:.5,type:"text",
+       answer:"Entier (INT)",
+       keywords:["entier","int","integer"],
+       explanation:"L'année est un nombre entier, donc le type est INT (INTEGER)."},
+      {id:"e3q2",pts:.5,type:"text",
+       answer:"On pourrait avoir annee > 2007 et annee <= 2025 (enfants de 0 à 18 ans)",
+       keywords:["annee",">","<","2007","2025","domaine","born","interval","entre"],
+       explanation:"L'association accueille des enfants de 0 à 18 ans, donc l'année de naissance doit être comprise dans un intervalle raisonnable (ex : entre 2007 et 2025)."},
+      {id:"e3q3",pts:.5,type:"text",
+       answer:"num_parent car il référence la table parent (clé étrangère)",
+       keywords:["num_parent","référence","étrangère","parent","foreign"],
+       explanation:"L'attribut num_parent est une clé étrangère qui fait référence à l'attribut tel de la table parent."},
+      {id:"e3q4",pts:.5,type:"text",
+       answer:"tel car il n'est pas possible d'avoir 2 parents avec le même numéro de téléphone (contrainte d'unicité)",
+       keywords:["tel","unique","unicité","téléphone","identifi"],
+       explanation:"Le numéro de téléphone (tel) est unique pour chaque parent, il peut donc servir de clé primaire."},
+      {id:"e3q5",pts:.5,type:"text",
+       answer:"Parce que dans la table enfant, le numéro 33600782812 ne renvoie plus vers rien (contrainte de référence violée).",
+       keywords:["enfant","33600782812","référence","renvoie","plus","violé","étrangère","intégrité"],
+       explanation:"Si on modifie le tel dans parent, les enregistrements de la table enfant qui référencent l'ancien numéro deviennent orphelins (violation de la contrainte de clé étrangère)."},
+      {id:"e3q6",pts:1,type:"code",
+       answer:`INSERT INTO parent VALUES ('Bauges', 33619782812, 73340);
+UPDATE enfant SET num_parent = 33619782812 WHERE num_parent = 33600782812;
+DELETE FROM parent WHERE tel = 33600782812;`,
+       keywords:["INSERT","VALUES","Bauges","33619782812","73340","UPDATE","enfant","num_parent","33619782812","WHERE","33600782812","DELETE","FROM","parent","tel"],
+       explanation:"On insère d'abord le nouveau parent avec le bon numéro, on met à jour les enfants qui référençaient l'ancien numéro, puis on supprime l'ancienne entrée."},
+      {id:"e3q7",pts:.5,type:"text",
+       answer:"Nakamura, Hawa, Kian, Adrien",
+       keywords:["nakamura","hawa","kian","adrien"],
+       explanation:"On sélectionne les prénoms des enfants nés avant 2014, triés par année croissante : Nakamura (2009), Hawa (2012), Kian (2012), Adrien (2013)."},
+      {id:"e3q8",pts:.5,type:"code",
+       answer:`SELECT prenom
+FROM enfant
+WHERE num_parent = 3619861122
+ORDER BY prenom;`,
+       keywords:["SELECT","prenom","FROM","enfant","WHERE","num_parent","3619861122","ORDER BY","prenom"],
+       explanation:"On sélectionne les prénoms de la table enfant, filtrés par le num_parent donné, triés par ordre alphabétique."},
+      {id:"e3q9",pts:.5,type:"code",
+       answer:`SELECT id, prenom
+FROM enfant
+JOIN parent ON tel = num_parent
+WHERE codep = 38520;`,
+       keywords:["SELECT","id","prenom","FROM","enfant","JOIN","parent","ON","tel","num_parent","WHERE","codep","38520"],
+       explanation:"On fait une jointure entre enfant et parent (sur tel = num_parent), puis on filtre par code postal."},
+      {id:"e3q10",pts:.5,type:"text",
+       answer:"Parce que la mésentente est réciproque : si A ne s'entend pas avec B, alors B ne s'entend pas avec A.",
+       keywords:["réciproque","symétrique","deux sens","mutuel","récipro"],
+       explanation:"La relation de mésentente est symétrique : si un enfant A ne s'entend pas avec B, alors B ne s'entend pas avec A non plus. D'où un graphe non orienté."},
+      {id:"e3q11",pts:.5,type:"text",
+       answer:"Sommets : Adrien, Elisabeth, Ian, Joseph, Lea, Luca\nArêtes : Adrien-Elisabeth, Adrien-Lea, Elisabeth-Ian, Elisabeth-Luca, Ian-Joseph, Ian-Luca",
+       keywords:["adrien","elisabeth","ian","joseph","lea","luca"],
+       explanation:"On dessine les 6 sommets et les arêtes correspondant aux voisins indiqués dans le dictionnaire g2."},
+      {id:"e3q12",pts:.5,type:"code",
+       answer:`def degre(g, s):
+    return len(g[s])`,
+       keywords:["degre","return","len","g[s]"],
+       explanation:"Le degré d'un sommet est le nombre de ses voisins, donc len(g[s])."},
+      {id:"e3q13",pts:.5,type:"code",
+       answer:`def sommets_tries(g):
+    sommets = [sommet for sommet in g]
+    n = len(sommets)
+    for i in range(1, n):
+        sommet_courant = sommets[i]
+        j = i-1
+        while j >= 0 and degre(g, sommets[j]) < degre(g, sommet_courant):
+            sommets[j+1] = sommets[j]
+            j = j - 1
+        sommets[j+1] = sommet_courant
+    return sommets`,
+       keywords:["sommets_tries","j >= 0","degre","sommets[j]","sommet_courant","sommets[j+1]","j+1"],
+       explanation:"C'est un tri par insertion en ordre décroissant de degré. On compare les degrés pour décider du placement."},
+      {id:"e3q14",pts:.5,type:"text",
+       answer:"Tri par insertion ; complexité quadratique (O(n²))",
+       keywords:["insertion","quadratique","n²","n^2"],
+       explanation:"L'algorithme utilisé est le tri par insertion. Sa complexité dans le pire des cas est quadratique : O(n²)."},
+      {id:"e3q15",pts:.5,type:"text",
+       answer:"{'Elise': 1, 'Octavie': 0, 'Pierre': 2, 'Raphael': 0, 'Sixtine': 1, 'Virgile': 2}",
+       keywords:["0","1","2"],
+       explanation:"On doit attribuer 3 couleurs (0, 1, 2) de sorte que deux sommets voisins n'aient jamais la même couleur. Exemple : Octavie:0, Elise:1, Pierre:2, Raphael:0, Virgile:2, Sixtine:1 (d'autres solutions existent)."},
+      {id:"e3q16",pts:.5,type:"code",
+       answer:`def colorer_graphe(g, dc):
+    for s in dc:
+        couleur = plus_petite_couleur_hors_voisins(g, dc, s)
+        dc[s] = couleur`,
+       keywords:["colorer_graphe","for s in dc","plus_petite_couleur_hors_voisins","dc[s]","couleur"],
+       explanation:"Pour chaque sommet, on calcule la plus petite couleur non utilisée par ses voisins et on l'assigne."},
+      {id:"e3q17",pts:1,type:"code",
+       answer:`def welsh_powell(g):
+    dc = {}
+    for s in g:
+        dc[s] = -1
+    for s in sommets_tries(g):
+        couleur = plus_petite_couleur_hors_voisins(g, dc, s)
+        dc[s] = couleur
+    return dc`,
+       keywords:["welsh_powell","dc","{}","-1","sommets_tries","plus_petite_couleur_hors_voisins","dc[s]","return dc"],
+       explanation:"On initialise toutes les couleurs à -1, puis on parcourt les sommets dans l'ordre décroissant de degré (sommets_tries) et on assigne à chacun la plus petite couleur disponible."}
+    ]
+  }
+];
+
+// ===================== STATE =====================
+let editors = {};
+let timerInterval;
+let remainingSeconds = 3*3600+30*60;
+let isSubmitted = false;
+
+// ===================== INIT =====================
+document.addEventListener('DOMContentLoaded', () => {
+  initEditors();
+  loadSavedState();
+  startTimer();
+  setInterval(autoSave, 30000);
+});
+
+function initEditors() {
+  document.querySelectorAll('.code-editor').forEach(ta => {
+    const mode = ta.dataset.mode || 'python';
+    const cm = CodeMirror.fromTextArea(ta, {
+      mode: mode === 'sql' ? 'text/x-sql' : 'python',
+      theme: 'dracula',
+      lineNumbers: true,
+      indentUnit: 4,
+      tabSize: 4,
+      indentWithTabs: false,
+      lineWrapping: true,
+      matchBrackets: true,
+      autoCloseBrackets: true,
+      extraKeys: {"Tab": function(cm){ cm.replaceSelection("    ","end"); }}
+    });
+    editors[ta.id] = cm;
+    cm.setSize(null, 'auto');
+    cm.on('change', () => { cm.setSize(null, 'auto'); });
+  });
+}
+
+// ===================== TIMER =====================
+function startTimer() {
+  timerInterval = setInterval(() => {
+    if (isSubmitted) { clearInterval(timerInterval); return; }
+    remainingSeconds--;
+    if (remainingSeconds <= 0) { remainingSeconds = 0; clearInterval(timerInterval); submitExam(); }
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const h = Math.floor(remainingSeconds / 3600);
+  const m = Math.floor((remainingSeconds % 3600) / 60);
+  const s = remainingSeconds % 60;
+  const display = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  document.getElementById('timerDisplay').textContent = display;
+  const box = document.getElementById('timerBox');
+  box.classList.remove('warning','danger');
+  if (remainingSeconds < 600) box.classList.add('danger');
+  else if (remainingSeconds < 1800) box.classList.add('warning');
+}
+
+// ===================== NAV =====================
+function switchTab(idx) {
+  document.querySelectorAll('.exercise-panel').forEach((p,i) => {
+    p.classList.toggle('active', i === idx);
+  });
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    t.classList.toggle('active', i === idx);
+  });
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// ===================== SAVE / LOAD =====================
+function autoSave() {
+  if (isSubmitted) return;
+  const data = { time: remainingSeconds, answers: {} };
+  examData.forEach(ex => {
+    ex.questions.forEach(q => {
+      if (editors[`ans_${q.id}`]) {
+        data.answers[q.id] = editors[`ans_${q.id}`].getValue();
+      } else {
+        const el = document.getElementById(`ans_${q.id}`);
+        if (el) data.answers[q.id] = el.value;
+      }
+    });
+  });
+  localStorage.setItem('nsi_exam_2025', JSON.stringify(data));
+  const ind = document.getElementById('saveIndicator');
+  ind.innerHTML = '<span class="dot" style="background:#2ec4b6"></span> Sauvegardé à ' + new Date().toLocaleTimeString();
+}
+
+function loadSavedState() {
+  const raw = localStorage.getItem('nsi_exam_2025');
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    if (data.time) remainingSeconds = data.time;
+    updateTimerDisplay();
+    if (data.answers) {
+      Object.keys(data.answers).forEach(qid => {
+        if (editors[`ans_${qid}`]) {
+          editors[`ans_${qid}`].setValue(data.answers[qid]);
+        } else {
+          const el = document.getElementById(`ans_${qid}`);
+          if (el) el.value = data.answers[qid];
+        }
+      });
+    }
+  } catch(e) {}
+}
+
+function resetExam() {
+  if (!confirm('⚠️ Réinitialiser toutes vos réponses et le minuteur ? Cette action est irréversible.')) return;
+  localStorage.removeItem('nsi_exam_2025');
+  location.reload();
+}
+
+// ===================== GET ANSWER =====================
+function getAnswer(qid) {
+  if (editors[`ans_${qid}`]) return editors[`ans_${qid}`].getValue().trim();
+  const el = document.getElementById(`ans_${qid}`);
+  return el ? el.value.trim() : '';
+}
+
+// ===================== GRADING =====================
+function normalize(s) {
+  return s.toLowerCase().replace(/[''"`]/g,"'").replace(/\s+/g,' ').replace(/[àâä]/g,'a').replace(/[éèêë]/g,'e').replace(/[îï]/g,'i').replace(/[ôö]/g,'o').replace(/[ùûü]/g,'u').replace(/ç/g,'c').trim();
+}
+
+function gradeQuestion(q) {
+  const studentAns = getAnswer(q.id);
+  if (!studentAns) return { score: 0, max: q.pts, correct: false };
+  const normAns = normalize(studentAns);
+  let matchCount = 0;
+  const requiredKeywords = q.keywords.map(k => normalize(k));
+  requiredKeywords.forEach(kw => {
+    if (normAns.includes(kw)) matchCount++;
+  });
+  const ratio = matchCount / requiredKeywords.length;
+  let score;
+  if (ratio >= 0.7) score = q.pts;
+  else if (ratio >= 0.4) score = q.pts * 0.5;
+  else if (ratio >= 0.2) score = q.pts * 0.25;
+  else score = 0;
+  score = Math.round(score * 4) / 4;
+  return { score, max: q.pts, correct: score >= q.pts * 0.7 };
+}
+
+// ===================== SUBMIT =====================
+function submitExam() {
+  if (isSubmitted) return;
+  if (!confirm('📝 Êtes-vous sûr de vouloir soumettre votre copie ?\nLes réponses seront verrouillées.')) return;
+  isSubmitted = true;
+  clearInterval(timerInterval);
+  document.getElementById('submitBtn').disabled = true;
+  document.getElementById('submitBtn').textContent = '✅ Copie soumise';
+
+  // Lock inputs
+  document.querySelectorAll('.answer-area textarea').forEach(ta => ta.readOnly = true);
+  Object.values(editors).forEach(cm => cm.setOption('readOnly', true));
+  document.querySelectorAll('.question-card').forEach(c => c.classList.add('locked'));
+
+  let totalScore = 0;
+  let totalMax = 0;
+  let exScores = [];
+
+  examData.forEach((ex, eIdx) => {
+    let exScore = 0;
+    let exMax = 0;
+    ex.questions.forEach(q => {
+      const result = gradeQuestion(q);
+      exScore += result.score;
+      exMax += result.max;
+      totalScore += result.score;
+      totalMax += result.max;
+      showCorrection(q, result);
+    });
+    exScores.push({ title: ex.title, score: exScore, max: exMax });
+    // Update tab badge
+    const tab = document.querySelector(`.nav-tab[data-tab="${eIdx}"] .badge`);
+    if (tab) {
+      tab.textContent = `${exScore}/${exMax}`;
+      if (exScore >= exMax * 0.7) tab.parentElement.classList.add('done');
+    }
+  });
+
+  showResults(totalScore, totalMax, exScores);
+}
+
+function showCorrection(q, result) {
+  const card = document.getElementById(`card_${q.id}`);
+  const corr = document.getElementById(`corr_${q.id}`);
+  if (!card || !corr) return;
+
+  card.classList.add(result.correct ? 'correct' : 'incorrect');
+
+  const icon = result.correct ? '✅ Correct' : (result.score > 0 ? '⚠️ Partiellement correct' : '❌ Incorrect');
+  const cls = result.correct ? 'correct-box' : 'incorrect-box';
+
+  corr.className = `correction-box show ${cls}`;
+  corr.innerHTML = `
+    <div class="result-icon">${icon} — ${result.score}/${result.max} pt${result.max > 1 ? 's' : ''}</div>
+    <h4>📌 Réponse attendue :</h4>
+    <div class="expected">${escapeHtml(q.answer)}</div>
+    <div class="explanation">💡 <strong>Explication :</strong> ${q.explanation}</div>
+  `;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showResults(total, max, exScores) {
+  const pct = Math.round((total / max) * 100);
+  const note = Math.round((total / max) * 20 * 4) / 4;
+  let appreciation, gradeClass;
+  if (note >= 16) { appreciation = '🏆 Excellent'; gradeClass = 'grade-excellent'; }
+  else if (note >= 14) { appreciation = '👏 Bien'; gradeClass = 'grade-bien'; }
+  else if (note >= 12) { appreciation = '👍 Assez bien'; gradeClass = 'grade-assez-bien'; }
+  else if (note >= 10) { appreciation = '✊ Passable'; gradeClass = 'grade-passable'; }
+  else { appreciation = '📚 Insuffisant'; gradeClass = 'grade-insuffisant'; }
+
+  document.getElementById('gradeCircle').className = `grade-circle ${gradeClass}`;
+  document.getElementById('gradeNote').textContent = note.toFixed(2);
+  document.getElementById('appreciation').textContent = appreciation;
+  document.getElementById('percentage').textContent = `${pct}% de réussite — ${total.toFixed(2)} points obtenus sur ${max}`;
+
+  let scoresHtml = '';
+  exScores.forEach(es => {
+    const p = Math.round((es.score / es.max) * 100);
+    const color = p >= 70 ? '#2ec4b6' : p >= 40 ? '#f4a261' : '#e63946';
+    scoresHtml += `
+      <div class="score-row">
+        <div>
+          <strong>${es.title}</strong>
+          <div class="progress-bar"><div class="fill" style="width:${p}%;background:${color}"></div></div>
+        </div>
+        <div style="font-weight:700;color:${color}">${es.score.toFixed(2)} / ${es.max}</div>
+      </div>`;
+  });
+  document.getElementById('exerciseScores').innerHTML = scoresHtml;
+  document.getElementById('resultsOverlay').classList.add('show');
+}
+
+function closeResults() {
+  document.getElementById('resultsOverlay').classList.remove('show');
+  switchTab(0);
+}
+
+// ===================== PDF EXPORT =====================
+function exportPDF() {
+  closeResults();
+  const el = document.getElementById('mainContainer');
+  const opt = {
+    margin: 10,
+    filename: 'NSI_2025_Copie_Corrigee.pdf',
+    image: { type: 'jpeg', quality: 0.95 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+  };
+  // Show all panels temporarily
+  document.querySelectorAll('.exercise-panel').forEach(p => p.style.display = 'block');
+  html2pdf().set(opt).from(el).save().then(() => {
+    document.querySelectorAll('.exercise-panel').forEach((p,i) => {
+      p.style.display = '';
+    });
+  });
+}
+</script>
+</body>
+</html>
